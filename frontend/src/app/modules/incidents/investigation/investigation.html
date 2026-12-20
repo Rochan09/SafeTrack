@@ -1,0 +1,88 @@
+<div class="animate-fade-in">
+  <div class="page-header">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <a [routerLink]="['/incidents', incidentId]" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back
+      </a>
+      <span class="text-muted">INC-{{ incidentId }}</span>
+    </div>
+    <h1>Investigation</h1>
+    <p class="page-subtitle">Conduct investigation and document findings</p>
+  </div>
+
+  @if (successMsg) {
+    <div class="st-alert st-alert-success mb-4">
+      <i class="bi bi-check-circle-fill"></i> {{ successMsg }}
+    </div>
+  }
+
+  @if (errorMsg) {
+    <div class="st-alert st-alert-danger mb-4">
+      <i class="bi bi-exclamation-triangle-fill"></i> {{ errorMsg }}
+    </div>
+  }
+
+  @if (incident) {
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="st-card">
+          <div class="st-card-header"><h6>Incident Info</h6></div>
+          <div class="st-card-body">
+            <h6 class="mb-2">{{ incident.title }}</h6>
+            <p class="text-muted small">{{ incident.description }}</p>
+            <div class="d-flex gap-2 mb-3">
+              <span class="severity-badge severity-{{ incident.severity | lowercase }}">{{ incident.severity }}</span>
+              <span class="status-badge status-{{ incident.status | lowercase }}">{{ incident.status.replace('_', ' ') }}</span>
+            </div>
+            <div class="small text-muted">
+              <div><i class="bi bi-geo-alt me-1"></i> {{ incident.location }}</div>
+              <div class="mt-1"><i class="bi bi-person me-1"></i> {{ incident.reportedByName }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="st-card">
+          <div class="st-card-header"><h6>Investigation Report</h6></div>
+          <div class="st-card-body">
+            <form [formGroup]="investigationForm" (ngSubmit)="onSubmit()">
+              <div class="st-form-group">
+                <label>Investigation Notes <span class="text-danger">*</span></label>
+                <textarea class="form-control" rows="4" formControlName="investigationNotes"
+                  placeholder="Document your investigation findings..."
+                  [class.is-invalid]="investigationForm.get('investigationNotes')?.touched && investigationForm.get('investigationNotes')?.invalid">
+                </textarea>
+              </div>
+
+              <div class="st-form-group">
+                <label>Root Cause <span class="text-danger">*</span></label>
+                <textarea class="form-control" rows="3" formControlName="rootCause"
+                  placeholder="What was the root cause of this incident?"
+                  [class.is-invalid]="investigationForm.get('rootCause')?.touched && investigationForm.get('rootCause')?.invalid">
+                </textarea>
+              </div>
+
+              <div class="st-form-group">
+                <label>Contributing Factors</label>
+                <textarea class="form-control" rows="3" formControlName="contributingFactors"
+                  placeholder="List any contributing factors...">
+                </textarea>
+              </div>
+
+              <div class="d-flex gap-3">
+                <button type="submit" class="btn btn-st-primary" [disabled]="investigationForm.invalid || isSubmitting">
+                  @if (isSubmitting) {
+                    <span class="st-spinner me-2"></span> Submitting...
+                  } @else {
+                    <i class="bi bi-send me-1"></i> Submit Investigation
+                  }
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

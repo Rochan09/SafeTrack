@@ -1,0 +1,304 @@
+<div class="animate-fade-in">
+  <div class="page-header d-flex justify-content-between align-items-start">
+    <div>
+      <h1>Corrective Actions</h1>
+      <p class="page-subtitle">Manage corrective actions for incidents</p>
+    </div>
+    @if (canCreateAction) {
+      <button class="btn btn-st-primary" (click)="showCreateForm = !showCreateForm" type="button">
+        <i class="bi bi-plus-lg me-1"></i> New Action
+      </button>
+    }
+  </div>
+
+  @if (!canCreateAction) {
+    <div class="st-alert st-alert-warning mb-4">
+      <i class="bi bi-shield-lock me-2"></i> You do not have permission to create corrective actions.
+    </div>
+  }
+
+  @if (successMsg) {
+    <div class="st-alert st-alert-success mb-4">
+      <i class="bi bi-check-circle-fill"></i> {{ successMsg }}
+    </div>
+  }
+
+  @if (errorMsg) {
+    <div class="st-alert st-alert-danger mb-4">
+      <i class="bi bi-exclamation-circle"></i> {{ errorMsg }}
+    </div>
+  }
+
+  @if (showCreateForm && canCreateAction) {
+    <div class="st-card mb-4">
+      <div class="st-card-header"><h6>Create Corrective Action</h6></div>
+      <div class="st-card-body">
+        <form [formGroup]="actionForm" (ngSubmit)="createAction()">
+          <div class="row">
+            <div class="col-md-6">
+              <div class="st-form-group">
+                <label>Title <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" formControlName="title" placeholder="Action title">
+                @if (isActionFieldInvalid('title', 'required')) {
+                  <div class="text-danger small mt-1">Title is required.</div>
+                }
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="st-form-group">
+                <label>Related Incident</label>
+                <select class="form-select" formControlName="incidentId">
+                  <option value="">Select incident</option>
+                  @for (inc of incidents; track inc.id) {
+                    <option [value]="inc.id">INC-{{ inc.id }}: {{ inc.title }}</option>
+                  }
+                </select>
+                @if (isActionFieldInvalid('incidentId', 'required')) {
+                  <div class="text-danger small mt-1">Related incident is required.</div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="st-form-group">
+            <label>Description <span class="text-danger">*</span></label>
+            <textarea class="form-control" rows="3" formControlName="description" placeholder="Describe the corrective action..."></textarea>
+            @if (isActionFieldInvalid('description', 'required')) {
+              <div class="text-danger small mt-1">Description is required.</div>
+            }
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <div class="st-form-group">
+                <label>Action Owner <span class="text-danger">*</span></label>
+                <select class="form-select" formControlName="assignedUserId">
+                  <option value="">Select user</option>
+                  @for (user of assignableUsers; track user.id) {
+                    <option [value]="user.id">{{ user.name }} ({{ user.roleName }})</option>
+                  }
+                </select>
+                @if (isActionFieldInvalid('assignedUserId', 'required')) {
+                  <div class="text-danger small mt-1">Action owner is required.</div>
+                }
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="st-form-group">
+                <label>Due Date <span class="text-danger">*</span></label>
+                <input type="date" class="form-control" formControlName="dueDate">
+                @if (isActionFieldInvalid('dueDate', 'required')) {
+                  <div class="text-danger small mt-1">Due date is required.</div>
+                }
+                @if (isActionFieldInvalid('dueDate', 'pastDate')) {
+                  <div class="text-danger small mt-1">Past date is not valid. Due date must be today or a future date.</div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-st-primary" [disabled]="actionForm.invalid">
+              <i class="bi bi-plus-circle me-1"></i> Create Action
+            </button>
+            <button type="button" class="btn btn-st-outline" (click)="showCreateForm = false">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <div class="st-card">
+    <div class="st-card-body p-0">
+      @if (actions.length === 0) {
+        <div class="empty-state">
+          <i class="bi bi-clipboard empty-icon"></i>
+          <h5>No corrective actions</h5>
+          <p>Create a corrective action to get started.</p>
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="st-table">
+            <thead>
+              <tr>
+                <th>Action Title</th>
+                <th>Incident</th>
+                <th>Owner</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (action of actions; track action.id) {
+                <tr [class.overdue-row]="isOverdue(action)">
+                  <td class="fw-semibold">{{ action.title }}</td>
+                  <td>
+                    @if (action.incidentId) {
+                      <a [routerLink]="['/incidents', action.incidentId]" class="text-primary">INC-{{ action.incidentId }}</a>
+                    } @else {
+                      <span class="text-muted">—</span>
+                    }
+                  </td>
+                  <td>{{ action.assignedUserName || 'Unassigned' }}</td>
+                  <td>
+                    <span [class.text-danger]="isOverdue(action)" [class.fw-bold]="isOverdue(action)">
+                      {{ action.dueDate | date:'mediumDate' }}
+                      @if (isOverdue(action)) {
+                        <i class="bi bi-exclamation-circle-fill ms-1"></i>
+                      }
+                    </span>
+                  </td>
+                  <td>
+                    <span class="status-badge"
+                      [class.status-open]="action.status === 'OPEN'"
+                      [class.status-in_progress]="action.status === 'IN_PROGRESS'"
+                      [class.status-resolved]="action.status === 'COMPLETED'">
+                      {{ action.status.replace('_', ' ') }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="d-flex gap-1">
+                      <button class="btn btn-sm btn-outline-info" (click)="startEdit(action)" type="button">
+                        <i class="bi bi-pencil me-1"></i> Edit
+                      </button>
+                      @if (action.status !== 'COMPLETED') {
+                        <button class="btn btn-sm btn-outline-primary" (click)="updateStatus(action)" type="button">
+                          <i class="bi bi-arrow-up-circle me-1"></i>
+                          @if (action.status === 'OPEN') { Start } @else { Complete }
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+                <!-- Edit/Detail Row -->
+                @if (editingActionId === action.id) {
+                  <tr class="detail-row">
+                    <td colspan="6">
+                      <div class="st-card detail-card">
+                        <div class="st-card-header">
+                          <h6>Edit Action: {{ action.title }}</h6>
+                          <button class="btn btn-sm btn-link" (click)="cancelEdit()" type="button">
+                            <i class="bi bi-x-lg"></i>
+                          </button>
+                        </div>
+                        <form [formGroup]="editForm">
+                          <div class="st-card-body">
+                            <!-- Status -->
+                            <div class="row mb-3">
+                              <div class="col-md-6">
+                                <div class="st-form-group">
+                                  <label>Status <span class="text-danger">*</span></label>
+                                  <select class="form-select" formControlName="status">
+                                    <option value="OPEN">Open</option>
+                                    <option value="IN_PROGRESS">In Progress</option>
+                                    <option value="COMPLETED">Completed</option>
+                                  </select>
+                                </div>
+                              </div>
+                              <div class="col-md-6">
+                                <div class="st-form-group">
+                                  <label>Due Date</label>
+                                  <input type="text" class="form-control" [value]="action.dueDate | date:'mediumDate'" disabled>
+                                </div>
+                              </div>
+                            </div>
+
+                            <!-- Progress Notes -->
+                            <div class="st-form-group">
+                              <label>Progress Notes</label>
+                              <textarea class="form-control" rows="4" formControlName="progressNotes" placeholder="Add progress updates here..."></textarea>
+                              <small class="text-muted">Update the status and notes about the corrective action progress</small>
+                            </div>
+
+                            <!-- Attachments Section -->
+                            <div class="section-divider mt-4 mb-3">
+                              <h6>Evidence Attachments</h6>
+                            </div>
+
+                            <!-- File Upload -->
+                            <div class="st-form-group mb-3">
+                              <label>Upload Evidence Files</label>
+                              <div class="file-upload-area">
+                                <input type="file" #fileInput multiple class="d-none" (change)="onFileSelected($event)" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif">
+                                <button type="button" class="btn btn-outline-secondary w-100" (click)="fileInput.click()">
+                                  <i class="bi bi-cloud-upload me-2"></i>
+                                  Choose Files (Images, PDFs, Documents)
+                                </button>
+                              </div>
+
+                              @if (selectedFiles.length > 0) {
+                                <div class="selected-files mt-2">
+                                  <small class="text-muted">Selected files:</small>
+                                  <div class="file-list">
+                                    @for (file of selectedFiles; track file.name) {
+                                      <div class="file-item">
+                                        <i class="bi bi-file me-2"></i>
+                                        <span>{{ file.name }}</span>
+                                        <span class="file-size">({{ (file.size / 1024).toFixed(2) }} KB)</span>
+                                      </div>
+                                    }
+                                  </div>
+
+                                  <button type="button" class="btn btn-sm btn-st-primary mt-2" 
+                                    (click)="uploadAttachments(action.id)" 
+                                    [disabled]="uploading || uploadingActionId === action.id || action.status !== 'COMPLETED'">
+                                    @if (uploading && uploadingActionId === action.id) {
+                                      <span class="spinner-border spinner-border-sm me-2"></span>
+                                      Uploading...
+                                    } @else {
+                                      <i class="bi bi-upload me-1"></i> Upload Files
+                                    }
+                                  </button>
+                                </div>
+                              }
+                            </div>
+
+                            <!-- Uploaded Attachments List -->
+                            @if (getActionAttachments(action.id).length > 0) {
+                              <div class="attachments-list">
+                                <h6 class="mb-3">Uploaded Evidence</h6>
+                                @for (attachment of getActionAttachments(action.id); track attachment.id) {
+                                  <div class="attachment-item">
+                                    <div class="attachment-info">
+                                      <i class="bi bi-file-earmark me-2"></i>
+                                      <div>
+                                        <div class="attachment-name">{{ attachment.fileName }}</div>
+                                        <small class="text-muted">{{ (attachment.fileSize / 1024).toFixed(2) }} KB</small>
+                                      </div>
+                                    </div>
+                                    <div class="attachment-actions">
+                                      <button class="btn btn-sm btn-link" (click)="downloadAttachment(attachment)" type="button">
+                                        <i class="bi bi-download"></i>
+                                      </button>
+                                      <button class="btn btn-sm btn-link text-danger" (click)="deleteAttachment(attachment)" type="button">
+                                        <i class="bi bi-trash"></i>
+                                      </button>
+                                    </div>
+                                  </div>
+                                }
+                              </div>
+                            }
+                          </div>
+
+                          <div class="st-card-footer">
+                            <button type="button" class="btn btn-st-primary" (click)="saveEdit(action)" [disabled]="editForm.invalid">
+                              <i class="bi bi-check-circle me-1"></i> Save Changes
+                            </button>
+                            <button type="button" class="btn btn-st-outline" (click)="cancelEdit()">
+                              Cancel
+                            </button>
+                          </div>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</div>

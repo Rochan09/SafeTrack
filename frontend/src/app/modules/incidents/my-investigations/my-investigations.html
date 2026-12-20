@@ -1,0 +1,112 @@
+<div class="animate-fade-in">
+  <div class="page-header">
+    <h1>My Investigations</h1>
+    <p class="page-subtitle">Investigations assigned to you for documentation and analysis</p>
+  </div>
+
+  @if (errorMsg) {
+    <div class="st-alert st-alert-danger mb-4">
+      <i class="bi bi-exclamation-triangle-fill"></i> {{ errorMsg }}
+    </div>
+  }
+
+  <div class="st-card mb-4">
+    <div class="st-card-header">
+      <h6>Filters</h6>
+    </div>
+    <div class="st-card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <input type="text" class="form-control" placeholder="Search by title or reference..." 
+            [(ngModel)]="searchTerm" (change)="onFilterChange()">
+        </div>
+        <div class="col-md-4">
+          <select class="form-select" [(ngModel)]="filterStatus" (change)="onFilterChange()">
+            <option value="">All Statuses</option>
+            @for (status of statusOptions; track status) {
+              <option [value]="status">{{ status.replace('_', ' ') }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-4">
+          <select class="form-select" [(ngModel)]="filterSeverity" (change)="onFilterChange()">
+            <option value="">All Severities</option>
+            @for (severity of severityOptions; track severity) {
+              <option [value]="severity">{{ severity }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (isLoading) {
+    <div class="st-card">
+      <div class="st-card-body text-center py-5">
+        <div class="st-spinner me-2"></div>
+        Loading investigations...
+      </div>
+    </div>
+  } @else if (investigations.length === 0) {
+    <div class="st-card">
+      <div class="st-card-body text-center py-5">
+        <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+        <p class="text-muted mt-2">No investigations assigned to you yet</p>
+      </div>
+    </div>
+  } @else {
+    <div class="st-card">
+      <div class="st-card-header">
+        <h6>{{ filteredInvestigations.length }} Investigation(s)</h6>
+      </div>
+      <div class="st-card-body">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Title</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Reported</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (incident of filteredInvestigations; track incident.id) {
+                <tr>
+                  <td class="fw-bold">{{ incident.referenceId }}</td>
+                  <td>{{ incident.title }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="getSeverityClass(incident.severity)">
+                      {{ incident.severity }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge" [ngClass]="getStatusClass(incident.status)">
+                      {{ incident.status.replace('_', ' ') }}
+                    </span>
+                  </td>
+                  <td class="text-muted small">
+                    {{ incident.reportedDate | date: 'short' }}
+                  </td>
+                  <td>
+                    @if (canStartInvestigation(incident)) {
+                      <a [routerLink]="['/incidents', incident.id, 'investigate']" class="btn btn-sm btn-st-primary">
+                        <i class="bi bi-pencil-square me-1"></i> Investigate
+                      </a>
+                    } @else {
+                      <a [routerLink]="['/incidents', incident.id]" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-eye me-1"></i> View
+                      </a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+</div>

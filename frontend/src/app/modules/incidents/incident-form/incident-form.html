@@ -1,0 +1,159 @@
+<div class="animate-fade-in">
+	<div class="page-header">
+		<h1>Report Incident</h1>
+		<p class="page-subtitle">Provide details about the safety incident</p>
+	</div>
+
+	@if (successMsg) {
+		<div class="st-alert st-alert-success mb-4">
+			<i class="bi bi-check-circle-fill"></i>
+			{{ successMsg }}
+		</div>
+	}
+
+	@if (errorMsg) {
+		<div class="st-alert st-alert-danger mb-4">
+			<i class="bi bi-exclamation-circle"></i>
+			{{ errorMsg }}
+		</div>
+	}
+
+	<div class="st-card">
+		<div class="st-card-body">
+			<form [formGroup]="incidentForm" (ngSubmit)="onSubmit()">
+				<div class="row">
+					<div class="col-md-8">
+						<div class="st-form-group">
+							<label for="title">Incident Title <span class="text-danger">*</span></label>
+							<input type="text" id="title" class="form-control" formControlName="title"
+								placeholder="Brief title describing the incident"
+								[class.is-invalid]="incidentForm.get('title')?.touched && incidentForm.get('title')?.invalid">
+							@if (incidentForm.get('title')?.touched && incidentForm.get('title')?.hasError('required')) {
+								<div class="invalid-feedback d-block">Title is required</div>
+							}
+						</div>
+					</div>
+
+					<div class="col-md-4">
+						<div class="st-form-group">
+							<label for="severity">Severity Level <span class="text-danger">*</span></label>
+							<select id="severity" class="form-select" formControlName="severity"
+								[class.is-invalid]="incidentForm.get('severity')?.touched && incidentForm.get('severity')?.invalid">
+								<option value="">Select severity</option>
+								@for (level of severityLevels; track level) {
+									<option [value]="level">{{ level }}</option>
+								}
+							</select>
+							@if (incidentForm.get('severity')?.touched && incidentForm.get('severity')?.hasError('required')) {
+								<div class="invalid-feedback d-block">Severity is required</div>
+							}
+						</div>
+					</div>
+				</div>
+
+				<div class="row">
+					<div class="col-md-6">
+						<div class="st-form-group">
+							<label for="location">Location <span class="text-danger">*</span></label>
+							<input type="text" id="location" class="form-control" formControlName="location"
+								placeholder="Where did the incident occur?"
+								[class.is-invalid]="incidentForm.get('location')?.touched && incidentForm.get('location')?.invalid">
+							@if (incidentForm.get('location')?.touched && incidentForm.get('location')?.hasError('required')) {
+								<div class="invalid-feedback d-block">Location is required</div>
+							}
+						</div>
+					</div>
+
+					<div class="col-md-6">
+						<div class="st-form-group">
+							<label for="category">Category <span class="text-danger">*</span></label>
+							<select id="category" class="form-select" formControlName="category"
+								[class.is-invalid]="incidentForm.get('category')?.touched && incidentForm.get('category')?.invalid">
+								<option value="">Select category</option>
+								<option value="Slip/Trip/Fall">Slip / Trip / Fall</option>
+								<option value="Chemical Exposure">Chemical Exposure</option>
+								<option value="Equipment Failure">Equipment Failure</option>
+								<option value="Fire">Fire</option>
+								<option value="Electrical">Electrical</option>
+								<option value="Ergonomic">Ergonomic</option>
+								<option value="Vehicle">Vehicle</option>
+								<option value="Other">Other</option>
+							</select>
+							@if (incidentForm.get('category')?.touched && incidentForm.get('category')?.hasError('required')) {
+								<div class="invalid-feedback d-block">Category is required</div>
+							}
+						</div>
+					</div>
+				</div>
+
+				<div class="row">
+					<div class="col-md-6">
+						<div class="st-form-group">
+							<label for="incidentDateTime">Incident Date & Time <span class="text-danger">*</span></label>
+							<input type="datetime-local" id="incidentDateTime" class="form-control" formControlName="incidentDateTime"
+								[class.is-invalid]="incidentForm.get('incidentDateTime')?.touched && incidentForm.get('incidentDateTime')?.invalid">
+							@if (incidentForm.get('incidentDateTime')?.touched && incidentForm.get('incidentDateTime')?.hasError('required')) {
+								<div class="invalid-feedback d-block">Incident date and time is required</div>
+							}
+							@if (incidentForm.get('incidentDateTime')?.touched && incidentForm.get('incidentDateTime')?.hasError('futureDate')) {
+								<div class="invalid-feedback d-block">Incident date/time cannot be in the future</div>
+							}
+						</div>
+					</div>
+				</div>
+
+				<div class="st-form-group">
+					<label for="description">Description <span class="text-danger">*</span></label>
+					<textarea id="description" class="form-control" formControlName="description" rows="4"
+						placeholder="Provide a detailed description of the incident..."
+						[class.is-invalid]="incidentForm.get('description')?.touched && incidentForm.get('description')?.invalid">
+					</textarea>
+					@if (incidentForm.get('description')?.touched && incidentForm.get('description')?.hasError('required')) {
+						<div class="invalid-feedback d-block">Description is required</div>
+					}
+				</div>
+
+				<div class="st-form-group">
+					<label for="immediateAction">Immediate Action Taken</label>
+					<textarea id="immediateAction" class="form-control" formControlName="immediateAction" rows="3"
+						placeholder="Describe any immediate actions taken at the scene...">
+					</textarea>
+				</div>
+
+				<div class="st-form-group">
+					<label>Attachments</label>
+					<div class="file-upload-area" (click)="fileInput.click()">
+						<i class="bi bi-cloud-arrow-up"></i>
+						<p class="mb-0">Click to upload or drag and drop</p>
+						<small class="text-muted">JPG, PNG, GIF, WEBP, BMP, SVG, TIFF, HEIC, AVIF, PDF, DOC, DOCX up to 10MB</small>
+					</div>
+					<input #fileInput type="file" class="d-none" multiple (change)="onFileSelect($event)">
+					@if (selectedFiles.length > 0) {
+						<div class="file-list mt-2">
+							@for (file of selectedFiles; track file.name) {
+								<div class="file-item">
+									<i class="bi bi-file-earmark"></i>
+									<span>{{ file.name }}</span>
+									<button type="button" class="btn-close btn-sm" (click)="removeFile(file)"></button>
+								</div>
+							}
+						</div>
+					}
+				</div>
+
+				<div class="d-flex gap-3 mt-4">
+					<button type="submit" class="btn btn-st-primary" [disabled]="incidentForm.invalid || isSubmitting">
+						@if (isSubmitting) {
+							<span class="st-spinner me-2"></span> Submitting...
+						} @else {
+							<i class="bi bi-send me-2"></i> Submit Incident
+						}
+					</button>
+					<button type="button" class="btn btn-st-outline" (click)="resetForm()">
+						<i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>

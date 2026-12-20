@@ -1,0 +1,66 @@
+<div class="st-card">
+  <div class="st-card-header">
+    <div>
+      <h6 class="mb-0">Audit Log Search</h6>
+      <div class="text-muted small">Visible to Admin and Safety Officer</div>
+    </div>
+  </div>
+  <div class="st-card-body">
+    <form (ngSubmit)="submit()" [formGroup]="form" class="audit-filters">
+      <div class="row">
+        <div class="col">
+          <label>Entity Type</label>
+          <select formControlName="entityType" class="form-control">
+            <option>INCIDENT</option>
+            <option>OBSERVATION</option>
+            <option>CORRECTIVE_ACTION</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>Reference ID</label>
+          <input formControlName="referenceId" class="form-control" placeholder="e.g. INC-0001" />
+        </div>
+      </div>
+
+      <div class="row mt-2">
+        <div class="col">
+          <label>Date From</label>
+          <input formControlName="dateFrom" class="form-control" type="date" />
+        </div>
+        <div class="col">
+          <label>Date To</label>
+          <input formControlName="dateTo" class="form-control" type="date" />
+        </div>
+        <div class="col d-flex align-items-end">
+          <button class="btn btn-primary" type="submit" [disabled]="isLoading">Search</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="mt-3">
+      <div *ngIf="isLoading">Loading...</div>
+      <div *ngIf="!isLoading && results.length === 0" class="text-muted">No audit logs found.</div>
+
+      <div class="audit-header d-flex justify-content-between align-items-center mb-2" *ngIf="results.length > 0">
+        <div class="h6 mb-0">Audit Trail</div>
+        <div class="text-muted small">{{ results.length }} entries</div>
+      </div>
+
+      <div class="audit-list" *ngIf="results.length > 0">
+        <div *ngFor="let a of results; let i = index" class="audit-item" [class.newest]="i === 0">
+          <div class="d-flex">
+            <div class="action-badge">{{ (a.action || '').split('_')[0] }}</div>
+            <div class="ms-2 flex-grow-1">
+              <div class="d-flex justify-content-between align-items-start">
+                <div class="action-name">{{ (a.action || '').replace('_', ' ') }}</div>
+                <div class="time text-muted small">{{ a.createdAt | date:'short' }}</div>
+              </div>
+              <div class="meta text-muted small">{{ a.actorName }}</div>
+              <div class="details text-muted">{{ a.details }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

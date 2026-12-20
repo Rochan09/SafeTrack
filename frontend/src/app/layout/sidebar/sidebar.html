@@ -1,0 +1,25 @@
+<aside class="sidebar">
+	<nav class="sidebar-nav">
+		@for (group of filteredGroups; track group.title) {
+			<div class="nav-group">
+				<div class="nav-group-title">{{ group.title }}</div>
+				@for (item of group.items; track item.route) {
+					<a class="nav-item"
+						 [routerLink]="item.route"
+						 routerLinkActive="active"
+						 [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }">
+						<i class="bi {{ item.icon }}"></i>
+						<span>{{ item.label }}</span>
+					</a>
+				}
+			</div>
+		}
+	</nav>
+
+	<div class="sidebar-footer">
+		<div class="env-badge">
+			<i class="bi bi-circle-fill text-success"></i>
+			<span>Production</span>
+		</div>
+	</div>
+</aside>

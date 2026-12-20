@@ -1,0 +1,370 @@
+<div class="animate-fade-in">
+  @if (incident) {
+    <div class="page-header detail-header d-flex justify-content-between align-items-start flex-wrap gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <a routerLink="/incidents" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back
+          </a>
+          <span class="text-muted">INC-{{ incident.id }}</span>
+        </div>
+        <h1>{{ incident.title }}</h1>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <span class="severity-badge severity-{{ incident.severity | lowercase }} fs-6 px-3 py-2">{{ incident.severity }}</span>
+        <span class="status-badge status-{{ incident.status | lowercase }} fs-6 px-3 py-2">{{ incident.status.replace('_', ' ') }}</span>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="st-card mb-4">
+          <div class="st-card-header"><h6>Incident Description</h6></div>
+          <div class="st-card-body">
+            <p class="incident-description">{{ incident.description }}</p>
+          </div>
+        </div>
+
+        <div class="st-card mb-4">
+          <div class="st-card-header"><h6>Status Timeline</h6></div>
+          <div class="st-card-body">
+            <div class="timeline">
+              <div class="timeline-item" [class.active]="isStatusReached('NEW')">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div class="fw-semibold">Reported</div>
+                  <div class="text-muted small">{{ incident.reportedDate | date:'medium' }}</div>
+                </div>
+              </div>
+              <div class="timeline-item" [class.active]="isStatusReached('TRIAGED')">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div class="fw-semibold">Triaged</div>
+                  <div class="text-muted small">Triage & assessment</div>
+                </div>
+              </div>
+              <div class="timeline-item" [class.active]="isStatusReached('INVESTIGATING')">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div class="fw-semibold">Investigation</div>
+                  <div class="text-muted small">Investigation in progress</div>
+                </div>
+              </div>
+              <div class="timeline-item" [class.active]="isStatusReached('ACTIONS_IN_PROGRESS')">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div class="fw-semibold">Actions In Progress</div>
+                  <div class="text-muted small">Actions completed</div>
+                </div>
+              </div>
+              <div class="timeline-item" [class.active]="isStatusReached('CLOSED')">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div class="fw-semibold">Closed</div>
+                  <div class="text-muted small">Approved & closed</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        @if (incident.rootCause || incident.investigationNotes) {
+          <div class="st-card mb-4">
+            <div class="st-card-header"><h6>Investigation Findings</h6></div>
+            <div class="st-card-body">
+              @if (incident.investigationNotes) {
+                <div class="mb-3">
+                  <div class="fw-semibold small text-muted mb-2">Investigation Notes</div>
+                  <p class="small">{{ incident.investigationNotes }}</p>
+                </div>
+              }
+              @if (incident.rootCause) {
+                <div>
+                  <div class="fw-semibold small text-muted mb-2">Root Cause</div>
+                  <p class="small">{{ incident.rootCause }}</p>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        @if (canCreateAction) {
+          <div class="st-card mb-4">
+            <div class="st-card-header d-flex justify-content-between align-items-center">
+              <h6>Corrective Actions</h6>
+              @if (!showActionForm) {
+                <button class="btn btn-sm btn-st-primary" (click)="showActionForm = true">
+                  <i class="bi bi-plus-circle me-1"></i> Add Action
+                </button>
+              }
+            </div>
+
+            <div class="st-card-body">
+              @if (actionSuccess) {
+                <div class="alert alert-success py-2 mb-3">{{ actionSuccess }}</div>
+              }
+              @if (actionError) {
+                <div class="alert alert-danger py-2 mb-3">{{ actionError }}</div>
+              }
+
+              @if (showActionForm) {
+                <form [formGroup]="actionForm" (ngSubmit)="createCorrectiveAction()" class="d-grid gap-2 mb-3 p-3 border rounded" style="background: #f8f9fa;">
+                  <div>
+                    <label class="form-label small">Title <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control form-control-sm" formControlName="title" placeholder="Action title">
+                    @if (isActionFieldInvalid('title', 'required')) {
+                      <div class="text-danger small mt-1">Title is required.</div>
+                    }
+                  </div>
+
+                  <div>
+                    <label class="form-label small">Description <span class="text-danger">*</span></label>
+                    <textarea class="form-control form-control-sm" formControlName="description" rows="2" placeholder="Detailed description"></textarea>
+                    @if (isActionFieldInvalid('description', 'required')) {
+                      <div class="text-danger small mt-1">Description is required.</div>
+                    }
+                  </div>
+
+                  <div>
+                    <label class="form-label small">Due Date <span class="text-danger">*</span></label>
+                    <input type="date" class="form-control form-control-sm" formControlName="dueDate">
+                    @if (isActionFieldInvalid('dueDate', 'required')) {
+                      <div class="text-danger small mt-1">Due date is required.</div>
+                    }
+                    @if (isActionFieldInvalid('dueDate', 'pastDate')) {
+                      <div class="text-danger small mt-1">Past date is not valid. Due date must be today or a future date.</div>
+                    }
+                  </div>
+
+                  <div>
+                    <label class="form-label small">Action Owner <span class="text-danger">*</span></label>
+                    <select class="form-select form-select-sm" formControlName="assignedUserId">
+                      <option value="">Select user</option>
+                      @for (user of assignableUsers; track user.id) {
+                        <option [value]="user.id">{{ user.name }} ({{ user.roleName }})</option>
+                      }
+                    </select>
+                    @if (isActionFieldInvalid('assignedUserId', 'required')) {
+                      <div class="text-danger small mt-1">Action owner is required.</div>
+                    }
+                  </div>
+
+                  <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-st-primary" [disabled]="actionForm.invalid || isCreatingAction">
+                      @if (isCreatingAction) {
+                        <span class="spinner-border spinner-border-sm me-1"></span>
+                      }
+                      Create
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showActionForm = false; actionForm.reset()">Cancel</button>
+                  </div>
+                </form>
+              }
+
+              @if (correctiveActions.length > 0) {
+                <div class="actions-list">
+                  @for (action of correctiveActions; track action.id) {
+                    <div class="action-item p-2 border rounded mb-2">
+                      <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                          <div class="fw-semibold small">{{ action.title }}</div>
+                          <div class="text-muted small mb-2">{{ action.description }}</div>
+                          <div class="small">
+                            <span class="badge" [ngClass]="{
+                              'bg-warning': action.status === 'OPEN',
+                              'bg-info': action.status === 'IN_PROGRESS',
+                              'bg-success': action.status === 'COMPLETED'
+                            }">{{ action.status }}</span>
+                            @if (action.assignedUserName) {
+                              <span class="ms-2"><i class="bi bi-person-fill"></i> {{ action.assignedUserName }}</span>
+                            }
+                            @if (action.dueDate) {
+                              <span class="ms-2"><i class="bi bi-calendar"></i> {{ action.dueDate | date:'mediumDate' }}</span>
+                            }
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else if (!showActionForm) {
+                <p class="text-muted small mb-0">No corrective actions yet.</p>
+              }
+            </div>
+          </div>
+        }
+
+        @if (incident.attachments.length) {
+          <div class="st-card mb-4">
+            <div class="st-card-header"><h6>Attachments</h6></div>
+            <div class="st-card-body">
+              <div class="attachment-list">
+                @for (attachment of incident.attachments; track attachment.id) {
+                  <a class="attachment-item" [href]="getAttachmentUrl(attachment.fileUrl)" target="_blank" rel="noopener noreferrer">
+                    <i class="bi bi-paperclip"></i>
+                    <span>{{ attachment.fileName }}</span>
+                    <small class="text-muted">{{ attachment.fileType }}</small>
+                  </a>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (canManage) {
+          <div class="st-card">
+            <div class="st-card-header"><h6>Actions</h6></div>
+            <div class="st-card-body d-grid gap-2">
+              @if (incident.status === 'NEW' && canTriage) {
+                <a [routerLink]="['/incidents', incident.id, 'triage']" class="btn btn-st-warning btn-sm">
+                  <i class="bi bi-funnel me-1"></i> Triage Incident
+                </a>
+              }
+              @if (incident.status === 'ACTIONS_IN_PROGRESS' || incident.status === 'PENDING_CLOSURE') {
+                @if (incident.status === 'ACTIONS_IN_PROGRESS') {
+                  <button (click)="submitForClosureApproval()" class="btn btn-st-primary btn-sm">
+                    <i class="bi bi-send-check me-1"></i> Submit for Closure Approval
+                  </button>
+                }
+                @if (canApproveClosureApproval && incident.status === 'PENDING_CLOSURE') {
+                  <button (click)="toggleClosureForm()" class="btn btn-st-success btn-sm">
+                    <i class="bi bi-check2-square me-1"></i> {{ showClosureForm ? 'Cancel' : 'Closure Approval' }}
+                  </button>
+                }
+              }
+              @if (incident.status === 'REJECTED') {
+                <button (click)="returnToRework()" class="btn btn-st-warning btn-sm">
+                  <i class="bi bi-arrow-repeat me-1"></i> Return to Rework
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="col-lg-4">
+        <div class="st-card mb-4">
+          <div class="st-card-header"><h6>Details</h6></div>
+          <div class="st-card-body">
+            <div class="detail-row">
+              <span class="detail-label"><i class="bi bi-geo-alt me-2"></i>Location</span>
+              <span class="detail-value">{{ incident.location }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label"><i class="bi bi-person me-2"></i>Reported By</span>
+              <span class="detail-value">{{ incident.reportedByName }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label"><i class="bi bi-envelope me-2"></i>Email</span>
+              <span class="detail-value">{{ incident.reportedByEmail }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label"><i class="bi bi-calendar me-2"></i>Date</span>
+              <span class="detail-value">{{ incident.reportedDate | date:'medium' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label"><i class="bi bi-person-badge me-2"></i>Assigned Investigator</span>
+              <span class="detail-value">{{ incident.assignedToName || 'Unassigned' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label"><i class="bi bi-calendar2-check me-2"></i>Investigation Due</span>
+              <span class="detail-value">{{ incident.investigationDueDate ? (incident.investigationDueDate | date:'mediumDate') : 'Not set' }}</span>
+            </div>
+          </div>
+        </div>
+
+        @if (canAssignIncident) {
+          <div class="st-card mb-4">
+            <div class="st-card-header"><h6>Assignment</h6></div>
+            <div class="st-card-body">
+              @if (assignmentSuccess) {
+                <div class="alert alert-success py-2 mb-3">{{ assignmentSuccess }}</div>
+              }
+              @if (assignmentError) {
+                <div class="alert alert-danger py-2 mb-3">{{ assignmentError }}</div>
+              }
+
+              <form [formGroup]="assignmentForm" (ngSubmit)="submitAssignment()" class="d-grid gap-3">
+                <div>
+                  <label class="form-label">Assign Investigator <span class="text-danger">*</span></label>
+                  <select class="form-select" formControlName="assignedToUserId">
+                    <option value="">Select user</option>
+                    @for (user of assignableUsers; track user.id) {
+                      <option [value]="user.id">{{ user.name }} ({{ user.roleName }})</option>
+                    }
+                  </select>
+                  @if (assignmentForm.get('assignedToUserId')?.touched && assignmentForm.get('assignedToUserId')?.hasError('required')) {
+                    <div class="text-danger small mt-1">Please choose an investigator.</div>
+                  }
+                </div>
+
+                <div>
+                  <label class="form-label">Target Due Date <span class="text-danger">*</span></label>
+                  <input type="date" class="form-control" formControlName="investigationDueDate">
+                  @if (assignmentForm.get('investigationDueDate')?.touched && assignmentForm.get('investigationDueDate')?.hasError('required')) {
+                    <div class="text-danger small mt-1">Due date is required.</div>
+                  }
+                  @if (assignmentForm.get('investigationDueDate')?.touched && assignmentForm.get('investigationDueDate')?.hasError('pastDate')) {
+                    <div class="text-danger small mt-1">Due date must be today or a future date.</div>
+                  }
+                </div>
+
+                <button class="btn btn-st-primary" type="submit" [disabled]="isAssigning || assignmentForm.invalid">
+                  @if (isAssigning) {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                  }
+                  Save Assignment
+                </button>
+              </form>
+            </div>
+          </div>
+        }
+
+        @if (canViewAuditLogs) {
+          <div class="st-card mt-4">
+            <div class="st-card-header audit-trail-header">
+              <div>
+                <h6 class="mb-0">Audit Trail</h6>
+                <div class="text-muted small">Latest activity first</div>
+              </div>
+              <span class="audit-trail-count">{{ auditLogs.length }}</span>
+            </div>
+            <div class="st-card-body">
+              @if (isAuditLoading) {
+                <div class="text-center py-3">
+                  <div class="spinner-border text-primary"></div>
+                </div>
+              } @else if (auditLogs.length === 0) {
+                <p class="text-muted small mb-0">No audit records found for this report.</p>
+              } @else {
+                <div class="audit-list">
+                  @for (log of auditLogs; track log.id; let first = $first) {
+                    <div class="audit-item" [class.audit-item--latest]="first">
+                      <div class="audit-item-top">
+                        <div class="audit-dot"></div>
+                        <div class="audit-main">
+                          <div class="audit-action-row">
+                            <div class="fw-semibold">{{ log.action }}</div>
+                            <span class="audit-time text-muted small">{{ log.createdAt | date:'short' }}</span>
+                          </div>
+                          <div class="text-muted small">{{ log.actorName }}</div>
+                          <div class="audit-details">{{ log.details }}</div>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+      </div>
+    </div>
+  } @else if (isLoading) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary"></div>
+      <p class="text-muted mt-2">Loading incident details...</p>
+    </div>
+  }
+</div>

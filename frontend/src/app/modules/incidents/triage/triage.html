@@ -1,0 +1,90 @@
+<div class="animate-fade-in">
+  <div class="page-header">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <a [routerLink]="['/incidents', incidentId]" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back
+      </a>
+      <span class="text-muted">INC-{{ incidentId }}</span>
+    </div>
+    <h1>Triage Incident</h1>
+    <p class="page-subtitle">Assess the incident severity and priority</p>
+  </div>
+
+  @if (successMsg) {
+    <div class="st-alert st-alert-success mb-4">
+      <i class="bi bi-check-circle-fill"></i> {{ successMsg }}
+    </div>
+  }
+
+  @if (incident) {
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="st-card">
+          <div class="st-card-header"><h6>Incident Summary</h6></div>
+          <div class="st-card-body">
+            <h6>{{ incident.title }}</h6>
+            <p class="text-muted small mb-3">{{ incident.description }}</p>
+            <div class="d-flex gap-2">
+              <span class="severity-badge severity-{{ incident.severity | lowercase }}">{{ incident.severity }}</span>
+              <span class="status-badge status-{{ incident.status | lowercase }}">{{ incident.status }}</span>
+            </div>
+            <hr>
+            <div class="small text-muted">
+              <div><i class="bi bi-geo-alt me-1"></i> {{ incident.location }}</div>
+              <div class="mt-1"><i class="bi bi-person me-1"></i> {{ incident.reportedByName }}</div>
+              <div class="mt-1"><i class="bi bi-calendar me-1"></i> {{ incident.reportedDate | date:'medium' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="st-card">
+          <div class="st-card-header"><h6>Triage Assessment</h6></div>
+          <div class="st-card-body">
+            <form [formGroup]="triageForm" (ngSubmit)="onSubmit()">
+              <div class="st-form-group">
+                <label>Severity Assessment <span class="text-danger">*</span></label>
+                <select class="form-select" formControlName="severity">
+                  @for (s of severityLevels; track s) {
+                    <option [value]="s">{{ s }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="st-form-group">
+                <label>Priority</label>
+                <select class="form-select" formControlName="priority">
+                  <option value="P1">P1 – Critical</option>
+                  <option value="P2">P2 – High</option>
+                  <option value="P3">P3 – Medium</option>
+                  <option value="P4">P4 – Low</option>
+                </select>
+              </div>
+
+              <div class="st-form-group">
+                <label>Triage Notes</label>
+                <textarea class="form-control" rows="4" formControlName="notes"
+                  placeholder="Add any triage notes or initial assessment..."></textarea>
+              </div>
+
+              <div class="d-flex gap-3">
+                <button type="submit" class="btn btn-st-warning" [disabled]="triageForm.invalid || isSubmitting">
+                  @if (isSubmitting) {
+                    <span class="st-spinner me-2"></span> Saving...
+                  } @else {
+                    <i class="bi bi-funnel me-1"></i> Save Triage
+                  }
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary"></div>
+    </div>
+  }
+</div>

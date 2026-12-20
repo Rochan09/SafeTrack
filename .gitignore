@@ -1,0 +1,28 @@
+# Build outputs
+/backend/target/
+/frontend/dist/
+/frontend/.angular/
+
+# Dependencies
+/frontend/node_modules/
+/.m2/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# User uploads (not tracked in git)
+/backend/uploads/*
+!/backend/uploads/.gitkeep
+
+# Environment
+.env
+.env.local
+*.log

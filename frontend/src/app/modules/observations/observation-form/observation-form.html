@@ -1,0 +1,104 @@
+<div class="animate-fade-in">
+	<div class="page-header">
+		<h1>Report Safety Observation</h1>
+		<p class="page-subtitle">Submit a safety observation or hazard you have identified</p>
+	</div>
+
+	@if (successMsg) {
+		<div class="st-alert st-alert-success mb-4">
+			<i class="bi bi-check-circle-fill"></i>
+			{{ successMsg }}
+		</div>
+	}
+
+	@if (errorMsg) {
+		<div class="st-alert st-alert-danger mb-4">
+			<i class="bi bi-exclamation-circle"></i>
+			{{ errorMsg }}
+		</div>
+	}
+
+	<div class="st-card">
+		<div class="st-card-body">
+			<form [formGroup]="observationForm" (ngSubmit)="onSubmit()">
+				<div class="row">
+					<div class="col-md-6">
+						<div class="st-form-group">
+							<label for="location">Location <span class="text-danger">*</span></label>
+							<input type="text" id="location" class="form-control" formControlName="location"
+								placeholder="Where was the observation made?"
+								[class.is-invalid]="observationForm.get('location')?.touched && observationForm.get('location')?.invalid">
+							@if (observationForm.get('location')?.touched && observationForm.get('location')?.hasError('required')) {
+								<div class="invalid-feedback d-block">Location is required</div>
+							}
+						</div>
+					</div>
+
+					<div class="col-md-6">
+						<div class="st-form-group">
+							<label for="hazardCategory">Hazard Category</label>
+							<select id="hazardCategory" class="form-select" formControlName="hazardCategory"
+								[class.is-invalid]="observationForm.get('hazardCategory')?.touched && observationForm.get('hazardCategory')?.invalid">
+								<option value="">Select category</option>
+								<option value="Unsafe Act">Unsafe Act</option>
+								<option value="Unsafe Condition">Unsafe Condition</option>
+								<option value="Near Miss">Near Miss</option>
+								<option value="Environmental">Environmental</option>
+								<option value="Housekeeping">Housekeeping</option>
+								<option value="PPE Related">PPE Related</option>
+								<option value="Other">Other</option>
+							</select>
+							@if (observationForm.get('hazardCategory')?.touched && observationForm.get('hazardCategory')?.hasError('required')) {
+								<div class="invalid-feedback d-block">Hazard category is required</div>
+							}
+						</div>
+					</div>
+				</div>
+
+				<div class="row">
+					<div class="col-md-6">
+						<div class="st-form-group">
+							<label for="observationDateTime">Observation Date & Time <span class="text-danger">*</span></label>
+							<input type="datetime-local" id="observationDateTime" class="form-control" formControlName="observationDateTime"
+								[class.is-invalid]="observationForm.get('observationDateTime')?.touched && observationForm.get('observationDateTime')?.invalid">
+							@if (observationForm.get('observationDateTime')?.touched && observationForm.get('observationDateTime')?.hasError('required')) {
+								<div class="invalid-feedback d-block">Observation date and time is required</div>
+							}
+						</div>
+					</div>
+				</div>
+
+				<div class="st-form-group">
+					<label for="description">Description <span class="text-danger">*</span></label>
+					<textarea id="description" class="form-control" formControlName="description" rows="5"
+						placeholder="Describe the safety observation in detail..."
+						[class.is-invalid]="observationForm.get('description')?.touched && observationForm.get('description')?.invalid">
+					</textarea>
+					@if (observationForm.get('description')?.touched && observationForm.get('description')?.hasError('required')) {
+						<div class="invalid-feedback d-block">Description is required</div>
+					}
+				</div>
+
+				<div class="st-form-group">
+					<label for="suggestedImprovement">Suggested Improvement</label>
+					<textarea id="suggestedImprovement" class="form-control" formControlName="suggestedImprovement" rows="3"
+						placeholder="What improvements would you suggest?">
+					</textarea>
+				</div>
+
+				<div class="d-flex gap-3 mt-4">
+					<button type="submit" class="btn btn-st-primary" [disabled]="observationForm.invalid || isSubmitting">
+						@if (isSubmitting) {
+							<span class="st-spinner me-2"></span> Submitting...
+						} @else {
+							<i class="bi bi-send me-2"></i> Submit Observation
+						}
+					</button>
+					<button type="button" class="btn btn-st-outline" (click)="observationForm.reset()">
+						<i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>

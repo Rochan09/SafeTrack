@@ -1,0 +1,96 @@
+<nav class="navbar-top">
+	<div class="navbar-left">
+		<button class="sidebar-toggle d-lg-none" (click)="toggleSidebar()" type="button">
+			<i class="bi bi-list"></i>
+		</button>
+		<div class="brand">
+			<div class="brand-icon"><i class="bi bi-shield-check"></i></div>
+			<span class="brand-text">SafeTrack</span>
+			<span class="brand-sub">EHS</span>
+		</div>
+	</div>
+
+	<div class="navbar-right">
+		<!-- Notifications -->
+		<div class="notification-container" (click)="toggleNotifications()">
+			<button class="notification-button" type="button">
+				<i class="bi bi-bell"></i>
+				@if (unreadCount > 0) {
+					<span class="notification-badge">{{ unreadCount }}</span>
+				}
+			</button>
+
+			@if (notificationOpen()) {
+				<div class="notification-dropdown" (click)="$event.stopPropagation()">
+					<div class="notification-header">
+						<h6 class="mb-0">Notifications</h6>
+						@if (unreadCount > 0) {
+							<button class="btn btn-link btn-sm" (click)="markAllAsRead()">
+								<small>Mark all as read</small>
+							</button>
+						}
+					</div>
+
+					<div class="notification-list">
+						@if (notifications.length > 0) {
+							@for (notif of notifications; track notif.id) {
+								<div class="notification-item" [class.unread]="!notif.isRead">
+									<div class="notification-content">
+										<div class="notification-title">{{ notif.title }}</div>
+										<div class="notification-message">{{ notif.message }}</div>
+										<div class="notification-time">{{ notif.createdAt | date:'short' }}</div>
+									</div>
+									<div class="notification-actions">
+										@if (!notif.isRead) {
+											<button class="btn-action" (click)="markAsRead(notif.id, $event)" title="Mark as read">
+												<i class="bi bi-check"></i>
+											</button>
+										}
+										<button class="btn-action btn-delete" (click)="deleteNotification(notif.id, $event)" title="Delete">
+											<i class="bi bi-trash"></i>
+										</button>
+									</div>
+								</div>
+							}
+						} @else {
+							<div class="notification-empty">
+								<i class="bi bi-inbox"></i>
+								<p>No notifications</p>
+							</div>
+						}
+					</div>
+				</div>
+			}
+		</div>
+
+		<!-- User Menu -->
+		<div class="user-menu" (click)="menuOpen.set(!menuOpen())">
+			<div class="user-avatar">{{ userInitials }}</div>
+			<div class="user-info d-none d-md-block">
+				<div class="user-name">{{ userName }}</div>
+				<div class="user-role">{{ userRoleDisplay }}</div>
+			</div>
+			<i class="bi bi-chevron-down user-chevron"></i>
+
+			@if (menuOpen()) {
+				<div class="dropdown-menu-custom" (click)="$event.stopPropagation()">
+					<div class="dropdown-header">
+						<div class="user-avatar-lg">{{ userInitials }}</div>
+						<div>
+							<div class="fw-semibold">{{ userName }}</div>
+							<div class="text-muted small">{{ userEmail }}</div>
+						</div>
+					</div>
+					<div class="dropdown-divider"></div>
+					<a class="dropdown-item-custom" routerLink="/dashboard">
+						<i class="bi bi-speedometer2"></i> Dashboard
+					</a>
+					<div class="dropdown-divider"></div>
+					<a class="dropdown-item-custom text-danger" (click)="logout()">
+						<i class="bi bi-box-arrow-right"></i> Sign Out
+					</a>
+				</div>
+			}
+		</div>
+	</div>
+</nav>

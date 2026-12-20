@@ -1,0 +1,11 @@
+.audit-filters .col { padding-right: 8px; }
+.audit-list { max-height: 420px; overflow:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px; }
+.audit-item { padding: 10px; border: 1px solid #f1f1f1; border-radius:6px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+.audit-item.newest { border-left: 4px solid var(--st-primary, #0d6efd); }
+.audit-item .small { display:block; margin-top:6px; }
+
+.audit-header { padding: 4px 6px; }
+.action-badge { width:44px; height:44px; border-radius:8px; background:linear-gradient(180deg, #f5f7fb, #eef3ff); display:flex; align-items:center; justify-content:center; font-weight:600; color:var(--st-primary, #0d6efd); flex-shrink:0; }
+.action-name { font-weight:600; font-size:0.95rem; }
+.meta { margin-top:4px; }
+.details { margin-top:6px; font-size:0.9rem; color: #555; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-overflow:ellipsis; }

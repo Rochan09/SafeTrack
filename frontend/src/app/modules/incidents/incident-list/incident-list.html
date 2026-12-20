@@ -1,0 +1,220 @@
+<div class="animate-fade-in">
+	<div class="page-header d-flex justify-content-between align-items-start">
+		<div>
+			<h1>Incident Management</h1>
+			<p class="page-subtitle">Review, triage, and manage all reported incidents</p>
+		</div>
+		<a routerLink="/report-incident" class="btn btn-st-primary">
+			<i class="bi bi-plus-lg me-1"></i> New Incident
+		</a>
+	</div>
+
+	<div class="filter-bar">
+		<div class="filter-group filter-group--search">
+			<label>Search</label>
+			<input type="text" class="form-control" placeholder="Search by title, location..." [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()">
+		</div>
+		<div class="filter-group">
+			<label>Location / Site</label>
+			<input type="text" class="form-control" placeholder="Filter by location" [(ngModel)]="filterLocation" (ngModelChange)="applyFilters()">
+		</div>
+		<div class="filter-group">
+			<label>Category</label>
+			<input type="text" class="form-control" placeholder="Filter by category" [(ngModel)]="filterCategory" (ngModelChange)="applyFilters()">
+		</div>
+		<div class="filter-group">
+			<label>Type</label>
+			<input type="text" class="form-control" placeholder="Filter by type" [(ngModel)]="filterType" (ngModelChange)="applyFilters()">
+		</div>
+		<div class="filter-group">
+			<label>Status</label>
+			<select class="form-select" [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()">
+				<option value="">All Status</option>
+				@for (s of statusOptions; track s) {
+					<option [value]="s">{{ s.replace('_', ' ') }}</option>
+				}
+			</select>
+		</div>
+		<div class="filter-group">
+			<label>Severity</label>
+			<select class="form-select" [(ngModel)]="filterSeverity" (ngModelChange)="applyFilters()">
+				<option value="">All Severity</option>
+				@for (s of severityOptions; track s) {
+					<option [value]="s">{{ s }}</option>
+				}
+			</select>
+		</div>
+		<div class="filter-group">
+			<label>Date From</label>
+			<input type="date" class="form-control" [(ngModel)]="dateFrom" (ngModelChange)="applyFilters()">
+		</div>
+		<div class="filter-group">
+			<label>Date To</label>
+			<input type="date" class="form-control" [(ngModel)]="dateTo" (ngModelChange)="applyFilters()">
+		</div>
+		<div class="filter-group">
+			<label>Sort By</label>
+			<select class="form-select" [(ngModel)]="sortBy" (ngModelChange)="applyFilters()">
+				<option value="date">Date</option>
+				<option value="severity">Severity</option>
+			</select>
+		</div>
+		<div class="filter-group">
+			<label>Direction</label>
+			<select class="form-select" [(ngModel)]="sortDirection" (ngModelChange)="applyFilters()">
+				<option value="DESC">Newest / Highest</option>
+				<option value="ASC">Oldest / Lowest</option>
+			</select>
+		</div>
+	</div>
+
+	<div class="d-flex justify-content-between align-items-center mb-3">
+		<span class="text-muted small">Showing {{ filteredIncidents.length }} of {{ totalElements }} incidents</span>
+		@if (searchTerm || filterStatus || filterSeverity || filterLocation || filterCategory || filterType || dateFrom || dateTo || sortBy !== 'date' || sortDirection !== 'DESC') {
+			<button class="btn btn-sm btn-link text-decoration-none" (click)="clearFilters()">
+				<i class="bi bi-x-circle me-1"></i> Clear filters
+			</button>
+		}
+	</div>
+
+	<div class="d-flex justify-content-end align-items-center gap-2 mb-3">
+		<button class="btn btn-sm btn-outline-secondary" (click)="prevPage()" [disabled]="page === 0 || isLoading">
+			<i class="bi bi-chevron-left"></i> Prev
+		</button>
+		<span class="small text-muted">Page {{ page + 1 }} of {{ totalPages || 1 }}</span>
+		<button class="btn btn-sm btn-outline-secondary" (click)="nextPage()" [disabled]="page >= totalPages - 1 || isLoading || totalPages === 0">
+			Next <i class="bi bi-chevron-right"></i>
+		</button>
+		<button class="btn btn-sm btn-outline-primary" (click)="exportCsv()">Export CSV</button>
+	</div>
+
+	<div class="st-card">
+		<div class="st-card-body p-0">
+			@if (isLoading) {
+				<div class="text-center py-5">
+					<div class="spinner-border text-primary" role="status"></div>
+					<p class="text-muted mt-2">Loading incidents...</p>
+				</div>
+			} @else if (filteredIncidents.length === 0) {
+				<div class="empty-state">
+					<i class="bi bi-clipboard-x empty-icon"></i>
+					<h5>No incidents found</h5>
+					<p>Try adjusting your filters or create a new incident report.</p>
+				</div>
+			} @else {
+				<div class="incident-grid">
+					@for (incident of filteredIncidents; track incident.id) {
+						<div class="incident-card">
+							<div class="incident-image-wrap">
+								@if (getPreviewUrl(incident.id)) {
+									<img [src]="getPreviewUrl(incident.id)!" [alt]="incident.title" class="incident-image">
+								} @else {
+									<div class="incident-image-placeholder">
+										<i class="bi bi-image"></i>
+										<span>No image preview</span>
+									</div>
+								}
+							</div>
+
+							<div class="incident-card-body">
+								<div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+									<div class="fw-semibold text-primary">INC-{{ incident.id }}</div>
+									<span class="severity-badge severity-{{ incident.severity | lowercase }}">{{ incident.severity }}</span>
+								</div>
+
+								<h6 class="incident-title">{{ incident.title }}</h6>
+								<p class="incident-description text-muted small">{{ incident.description }}</p>
+
+								<div class="incident-meta mb-2">
+									<div><i class="bi bi-geo-alt"></i> {{ incident.location }}</div>
+									<div><i class="bi bi-person"></i> {{ incident.reportedByName }}</div>
+									<div><i class="bi bi-calendar3"></i> {{ incident.reportedDate | date:'mediumDate' }}</div>
+								</div>
+
+								<div class="d-flex justify-content-between align-items-center mb-3">
+									<span class="status-badge status-{{ incident.status | lowercase }}">{{ incident.status.replace('_', ' ') }}</span>
+									@if (hasImageAttachment(incident)) {
+										<span class="text-muted small"><i class="bi bi-paperclip"></i> Image attached</span>
+									} @else {
+										<span class="text-muted small"><i class="bi bi-paperclip"></i> No image attached</span>
+									}
+								</div>
+
+								<div class="d-flex gap-1">
+									<a [routerLink]="['/incidents', incident.id]" class="btn btn-sm btn-outline-secondary" title="View">
+										<i class="bi bi-eye"></i>
+									</a>
+									@if (canTriage) {
+										@if (incident.status === 'NEW') {
+											<a [routerLink]="['/incidents', incident.id, 'triage']" class="btn btn-sm btn-outline-warning" title="Triage">
+												<i class="bi bi-funnel"></i>
+											</a>
+										}
+										@if (incident.status === 'TRIAGED') {
+											<a [routerLink]="['/incidents', incident.id, 'investigate']" class="btn btn-sm btn-outline-info" title="Investigate">
+												<i class="bi bi-search"></i>
+											</a>
+										}
+									}
+								</div>
+							</div>
+						</div>
+					}
+				</div>
+			}
+		</div>
+	</div>
+
+	<div class="page-header mt-4 mb-3">
+		<h2 class="h4 mb-1">Safety Observations</h2>
+		<p class="page-subtitle mb-0">Observations reported by users</p>
+	</div>
+
+	<div class="st-card">
+		<div class="st-card-body p-0">
+			@if (isObservationsLoading) {
+				<div class="text-center py-5">
+					<div class="spinner-border text-primary" role="status"></div>
+					<p class="text-muted mt-2">Loading observations...</p>
+				</div>
+			} @else if (filteredObservations.length === 0) {
+				<div class="empty-state">
+					<i class="bi bi-journal-text empty-icon"></i>
+					<h5>No observations found</h5>
+					<p>Try adjusting your search or location filter.</p>
+				</div>
+			} @else {
+				<div class="observation-grid">
+					@for (observation of filteredObservations; track observation.id) {
+						<div class="observation-card">
+							<div class="observation-card-body">
+								<div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+									<div class="fw-semibold text-primary">{{ observation.referenceId || ('OBS-' + observation.id) }}</div>
+									@if (observation.status) {
+										<span class="status-badge">{{ observation.status.replace('_', ' ') }}</span>
+									}
+								</div>
+
+								<h6 class="incident-title">{{ observation.hazardCategory || 'Safety Observation' }}</h6>
+								<p class="incident-description text-muted small">{{ observation.description }}</p>
+
+								<div class="incident-meta mb-2">
+									<div><i class="bi bi-geo-alt"></i> {{ observation.location }}</div>
+									<div><i class="bi bi-person"></i> {{ observation.reportedByName }}</div>
+									<div><i class="bi bi-calendar3"></i> {{ (observation.observationDateTime || observation.reportedDate) | date:'mediumDate' }}</div>
+								</div>
+
+								@if (observation.suggestedImprovement) {
+									<div class="small mt-2">
+										<strong>Suggested improvement:</strong>
+										{{ observation.suggestedImprovement }}
+									</div>
+								}
+							</div>
+						</div>
+					}
+				</div>
+			}
+		</div>
+	</div>
+</div>

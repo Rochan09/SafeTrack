@@ -1,0 +1,223 @@
+.overdue-row {
+  background: rgba(239, 68, 68, 0.04);
+}
+
+/* Detail Row Styles */
+.detail-row {
+  background: var(--st-bg);
+}
+
+.detail-row td {
+  padding: 0 !important;
+  border: none;
+}
+
+.detail-card {
+  margin: 12px;
+  border: 1px solid var(--st-border-light);
+  border-radius: var(--st-radius);
+  overflow: hidden;
+}
+
+.detail-card .st-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px;
+  background: var(--st-bg-secondary);
+  border-bottom: 1px solid var(--st-border-light);
+}
+
+.detail-card .st-card-header h6 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--st-text);
+}
+
+.detail-card .st-card-body {
+  padding: 16px;
+}
+
+.detail-card .st-card-footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--st-border-light);
+  background: var(--st-bg);
+  display: flex;
+  gap: 8px;
+}
+
+/* Section Divider */
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--st-border-light);
+}
+
+.section-divider h6 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--st-text);
+  flex: 1;
+}
+
+/* File Upload Area */
+.file-upload-area {
+  border: 2px dashed var(--st-border);
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  transition: all var(--st-transition-fast);
+  background: var(--st-bg);
+}
+
+.file-upload-area:hover {
+  border-color: var(--st-primary);
+  background: rgba(15, 118, 110, 0.03);
+}
+
+/* Selected Files List */
+.selected-files {
+  padding: 10px;
+  background: var(--st-bg);
+  border-radius: 6px;
+  border: 1px solid var(--st-border-light);
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--st-surface);
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--st-text);
+}
+
+.file-size {
+  margin-left: auto;
+  color: var(--st-text-muted);
+  font-size: 11px;
+}
+
+/* Attachments List */
+.attachments-list {
+  padding: 12px;
+  background: rgba(15, 118, 110, 0.04);
+  border-radius: 6px;
+  border: 1px solid var(--st-border-light);
+}
+
+.attachments-list h6 {
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--st-text);
+}
+
+.attachment-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  background: var(--st-surface);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  border: 1px solid var(--st-border-light);
+  transition: all var(--st-transition-fast);
+}
+
+.attachment-item:hover {
+  background: #fafafa;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.attachment-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.attachment-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--st-text);
+  word-break: break-word;
+}
+
+.attachment-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.attachment-actions .btn-link {
+  padding: 4px 6px;
+  color: var(--st-text-muted);
+  font-size: 14px;
+  transition: color var(--st-transition-fast);
+}
+
+.attachment-actions .btn-link:hover {
+  color: var(--st-primary);
+  text-decoration: none;
+}
+
+/* Spinner for upload progress */
+.spinner-border-sm {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Form Group Spacing */
+.st-form-group {
+  margin-bottom: 16px;
+}
+
+.st-form-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--st-text);
+  margin-bottom: 6px;
+  display: block;
+}
+
+.st-form-group small {
+  display: block;
+  margin-top: 4px;
+}
+
+/* Button Link Styles */
+.btn-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--st-primary);
+  cursor: pointer;
+  font-size: inherit;
+  text-decoration: none;
+  transition: color var(--st-transition-fast);
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+  color: var(--st-primary-dark);
+}
+
+.btn-link.text-danger:hover {
+  color: #dc2626;
+}
+

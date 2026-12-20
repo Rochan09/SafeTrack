@@ -1,0 +1,142 @@
+<div class="animate-fade-in">
+  <div class="page-header">
+    <h1>Analytics Dashboard</h1>
+    <p class="page-subtitle">Comprehensive safety metrics and incident analysis</p>
+  </div>
+  
+  <div class="st-card mt-3">
+    <div class="st-card-header grouped-header">
+      <div>
+        <h6 class="mb-0">Grouped Analytics</h6>
+        <div class="text-muted small">Top locations or categories for the selected period</div>
+      </div>
+      <span class="grouped-count">{{ groupedStats.length }}</span>
+    </div>
+    <div class="st-card-body">
+      <div class="grouped-toolbar">
+        <div class="grouped-field">
+          <label>Group By</label>
+          <select [(ngModel)]="groupBy" class="form-control">
+            <option value="location">Location</option>
+            <option value="category">Category</option>
+          </select>
+        </div>
+        <div class="grouped-field">
+          <label>Date From</label>
+          <input type="date" [(ngModel)]="dateFrom" class="form-control" />
+        </div>
+        <div class="grouped-field">
+          <label>Date To</label>
+          <input type="date" [(ngModel)]="dateTo" class="form-control" />
+        </div>
+        <div class="grouped-actions">
+          <button class="btn btn-primary px-4" (click)="loadGrouped()">Apply</button>
+        </div>
+      </div>
+
+      <div *ngIf="groupedStats.length === 0" class="grouped-empty text-muted">No grouped data for selected range.</div>
+
+      <div class="grouped-list" *ngIf="groupedStats.length">
+        <div class="grouped-list-head d-none d-lg-grid">
+          <div>Group</div>
+          <div>Total</div>
+          <div>Open</div>
+          <div>Closed</div>
+          <div>Severity Breakdown</div>
+        </div>
+
+        <div class="grouped-row" *ngFor="let g of groupedStats">
+          <div class="grouped-group">
+            <div class="group-pill">{{ groupBy === 'location' ? 'LOC' : 'CAT' }}</div>
+            <div>
+              <div class="group-name">{{ g.groupKey }}</div>
+              <div class="text-muted small">{{ groupBy === 'location' ? 'Location group' : 'Category group' }}</div>
+            </div>
+          </div>
+
+          <div class="group-stat">
+            <div class="group-stat-value">{{ g.total }}</div>
+            <div class="group-stat-label">Total</div>
+          </div>
+
+          <div class="group-stat">
+            <div class="group-stat-value text-primary">{{ g.openCount }}</div>
+            <div class="group-stat-label">Open</div>
+          </div>
+
+          <div class="group-stat">
+            <div class="group-stat-value text-success">{{ g.closedCount }}</div>
+            <div class="group-stat-label">Closed</div>
+          </div>
+
+          <div class="severity-wrap">
+            <span class="severity-chip" *ngFor="let s of (g.severityCounts | keyvalue)">
+              <span class="severity-key">{{ s.key }}</span>
+              <span class="severity-value">{{ s.value }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><div class="stat-value">{{ summary?.totalIncidents || 0 }}</div><div class="stat-label">Total Incidents</div></div></div>
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><div class="stat-value text-primary">{{ summary?.openIncidents || 0 }}</div><div class="stat-label">Open</div></div></div>
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><div class="stat-value text-warning">{{ summary?.underReviewIncidents || 0 }}</div><div class="stat-label">Under Review</div></div></div>
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><div class="stat-value text-info">{{ summary?.inProgressIncidents || 0 }}</div><div class="stat-label">In Progress</div></div></div>
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><div class="stat-value text-success">{{ summary?.resolvedIncidents || 0 }}</div><div class="stat-label">Resolved</div></div></div>
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><div class="stat-value">{{ summary?.closedIncidents || 0 }}</div><div class="stat-label">Closed</div></div></div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="st-card">
+        <div class="st-card-header"><h6>Open vs Closed Incidents</h6></div>
+        <div class="st-card-body"><div class="chart-container"><canvas baseChart [data]="statusBarData" [options]="barOptions" type="bar"></canvas></div></div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="st-card">
+        <div class="st-card-header"><h6>Severity Distribution</h6></div>
+        <div class="st-card-body"><div class="chart-container"><canvas baseChart [data]="severityPieData" [options]="pieOptions" type="pie"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="st-card">
+        <div class="st-card-header"><h6>Incidents by Status</h6></div>
+        <div class="st-card-body"><div class="chart-container"><canvas baseChart [data]="statusDoughnutData" [options]="doughnutOptions" type="doughnut"></canvas></div></div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="st-card">
+        <div class="st-card-header"><h6>Key Metrics</h6></div>
+        <div class="st-card-body">
+          <div class="metric-grid">
+            <div class="metric-item">
+              <div class="metric-icon bg-primary-subtle"><i class="bi bi-people text-primary"></i></div>
+              <div><div class="metric-value">{{ summary?.totalUsers || 0 }}</div><div class="metric-label">Total Users</div></div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-icon bg-info-subtle"><i class="bi bi-eye text-info"></i></div>
+              <div><div class="metric-value">{{ summary?.totalObservations || 0 }}</div><div class="metric-label">Observations</div></div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-icon bg-danger-subtle"><i class="bi bi-x-circle text-danger"></i></div>
+              <div><div class="metric-value">{{ summary?.rejectedIncidents || 0 }}</div><div class="metric-label">Rejected</div></div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-icon bg-success-subtle"><i class="bi bi-shield-check text-success"></i></div>
+              <div><div class="metric-value">{{ closureRate }}%</div><div class="metric-label">Closure Rate</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

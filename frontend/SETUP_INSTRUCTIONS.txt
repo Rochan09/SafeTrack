@@ -1,0 +1,175 @@
+SafeTrack — Setup & Dependency Instructions
+Date: 2026-04-29
+
+Goal
+Make the backend + frontend fully functional on another machine so notifications, image/attachment uploads, and all features work when the repo is sent to another system.
+
+Overview
+This file documents prerequisites, required dependencies, configuration changes, and step-by-step commands for Windows and Linux environments. It also lists optional SMTP/email configuration (the app currently logs email content; enabling real email requires adding SMTP settings and the mail starter). Attachments store files on disk (default `uploads` folder set in `application.yml`).
+
+1) Prerequisites (minimum)
+- Java 17 (OpenJDK 17)
+- Apache Maven 3.8+
+- Node.js 22.x and npm (packageManager in repo: npm@11.9.0)
+- MySQL 8 (or compatible) running and accessible
+- Git (to clone repository)
+- Recommended: 4+ GB free disk, 2+ CPU cores
+
+2) Important project files to check before running
+- Backend: `backend/main/resources/application.yml`
+  - Set `DB_PASSWORD` and `JWT_SECRET` as environment variables before starting the backend. Set `DB_URL` and `DB_USERNAME` too if your local MySQL settings differ from the defaults.
+  - Use a strong JWT secret and keep credentials out of source control.
+  - `app.storage.attachments-dir` (default: `uploads`) — filesystem location where attachments/images are written
+  - `server.port: 8081` and `server.servlet.context-path: /api` — change as needed
+- Frontend: `frontend/src/environments/environment.ts`
+  - `apiUrl` is now `/api` and the Angular dev server proxies it to `http://localhost:8081`
+- Attachments files stored under `app.storage.attachments-dir` relative to backend working dir, or set absolute path in `application.yml`.
+
+3) Dependencies (explicit)
+- Backend (from `backend/pom.xml`):
+  - Spring Boot 3.2.4 starters: web, data-jpa, security, validation
+  - MySQL Connector/J
+  - Jackson JavaTime (`jackson-datatype-jsr310`) — handles LocalDateTime
+  - jjwt (JWT handling): `io.jsonwebtoken:jjwt-api|jjwt-impl|jjwt-jackson`
+  - ModelMapper
+  - Lombok (IDE install recommended)
+  - springdoc-openapi (Swagger UI)
+
+- Frontend (from `frontend/package.json`):
+  - Angular 20.x (@angular/core, router, forms, etc.)
+  - Angular Material, Bootstrap, Bootstrap Icons
+  - chart.js + ng2-charts
+  - Node and npm dev tools: `@angular/cli`, TypeScript, vite (dev/test)
+
+4) Filesystem and attachments (images)
+- Default uploads directory: the backend uses `app.storage.attachments-dir` (default `uploads`).
+- The `uploads/` directory is already included in the project under `backend/uploads/`, so it will be created automatically when you unzip the project.
+- Ensure the runtime user can read/write to this directory:
+  - Linux/macOS:
+    chmod 750 ./backend/uploads
+  - Windows: The directory has write permissions by default when extracted.
+
+- If you prefer an absolute path, set `app.storage.attachments-dir: /opt/safetrack/uploads` in `application.yml` (or `C:\safetrack\uploads` on Windows).
+- When transferring the repo, include a note that `uploads/` is not part of VCS and must be created on the target machine or mounted as a volume in production.
+- Images and attachments are stored on the local machine only. If you run the app on your office laptop, the files will be saved inside that laptop's `uploads/` folder unless you change the path.
+
+5) Email / Notification (important)
+- The app currently implements in-app notifications (persisted to DB) and logs email contents to the backend log (EMAIL STUB). To enable real email sending, do the following:
+  - Add Spring Mail starter to `pom.xml`:
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
+  - Configure SMTP settings in `application.yml` (example for Gmail SMTP / or your SMTP provider):
+    spring:
+      mail:
+        host: smtp.example.com
+        port: 587
+        username: your-smtp-username
+        password: your-smtp-password
+        properties:
+          mail:
+            smtp:
+              auth: true
+              starttls.enable: true
+  - Replace `NotificationServiceImpl.sendEmailNotification` implementation to inject `JavaMailSender` and send a message.
+  - Alternatively, configure SendGrid or any transactional email API and add an implementation.
+- If you do not configure SMTP, notifications still appear inside the app (in DB) and email content will be written to the logs.
+
+6) Database setup (MySQL quick steps)
+- Create the database and user (example):
+  - MySQL/MariaDB (Linux):
+    sudo mysql -u root -p
+    CREATE DATABASE safetrack_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+    CREATE USER 'safetrack'@'localhost' IDENTIFIED BY 'safetrackpass';
+    GRANT ALL PRIVILEGES ON safetrack_db.* TO 'safetrack'@'localhost';
+    FLUSH PRIVILEGES;
+  - Update `application.yml` to use that username/password and ensure the URL includes serverTimezone=UTC if needed.
+- The app uses `spring.jpa.hibernate.ddl-auto: update` and `spring.sql.init.data-locations: classpath:data.sql` so the schema and seed data are created automatically when the DB user has permission.
+
+7) Run the backend (local dev)
+- From project root (Windows PowerShell example):
+  cd "FinalProject 1/backend"
+  mvn clean install
+  mvn -DskipTests spring-boot:run
+- Or run the packaged JAR:
+  mvn -DskipTests package
+  java -jar target/safetrack-incident-1.0.0.jar
+- Required JAR files: none need to be downloaded manually. Maven fetches the backend dependencies automatically, and the only runnable artifact you need is the packaged backend JAR in `target/`.
+- Logs will show SMTP stub messages if SMTP not configured. Verify the backend listens at `http://localhost:8081/api`.
+
+8) Run the frontend (local dev)
+- From `frontend` folder:
+  cd "FinalProject 1/frontend"
+  npm ci
+  npm run build    # to create production files in dist/
+  npm start        # runs dev server (hot reload)
+- The frontend now uses `/api` and `proxy.conf.json`, so the Angular dev server forwards requests to `http://localhost:8081` automatically.
+
+9) Common issues and troubleshooting
+- File upload size errors: check `spring.servlet.multipart.max-file-size` and `max-request-size` in `application.yml`.
+- Attachments not visible/downloadable: ensure `app.storage.attachments-dir` exists and backend process can access the files; download endpoint streams files by path stored in DB.
+- Email not sent: implement SMTP settings (see section 5) and restart backend.
+- CORS / Proxy: When frontend dev server is used, set up proxy or allow CORS in backend SecurityConfig for `localhost:4200` (if using `ng serve`). The app currently expects production builds; for dev you can set CORS origin or run frontend build.
+- JWT / Auth failures: ensure you use valid tokens and set `JWT_SECRET` to a strong secret before starting the backend. The secret is required and is not stored in `application.yml`.
+
+10) Quick verification checklist after install
+- [ ] The `backend/uploads/` directory exists (already included in the project)
+- [ ] Start MySQL and confirm connectivity with `spring.datasource.url`
+- [ ] Start backend (`mvn spring-boot:run`) and confirm `/api/actuator/health` or `GET /api/incidents` returns 200
+- [ ] Start frontend and confirm UI loads
+- [ ] Log in, assign an action to a user, mark action completed, upload file to action, download file — verify physical file saved under `uploads/action-<id>/`
+- [ ] Create investigation assignment and confirm in-app notification entry appears in DB and can be read via UI
+- [ ] (Optional) Configure SMTP and verify email sent (or check backend logs if using stub)
+
+11) Example environment-specific install commands
+- Ubuntu (20.04/22.04) — essentials
+  sudo apt update
+  sudo apt install -y openjdk-17-jdk maven git curl
+  # Node.js 22 (use NodeSource or nvm)
+  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+  sudo apt install -y nodejs
+  # MySQL
+  sudo apt install -y mysql-server
+
+- Windows (PowerShell) — essentials
+  # Install OpenJDK 17 (AdoptOpenJDK), Maven (or use Windows installer), Node via installer from nodejs.org, MySQL installer.
+  # Example: using Chocolatey (if available)
+  choco install openjdk17 maven nodejs-lts mysql -y
+
+12) Transferring repo to another system
+- Copy project directory, then on target machine:
+  - Create `uploads/` folder and DB
+  - The `uploads/` folder is already included in the project, so no need to create it manually
+  - Set `DB_PASSWORD` and `JWT_SECRET`; set `DB_URL` and `DB_USERNAME` if your MySQL settings differ, or use an `application-local.yml` override kept out of source control
+  - Run `mvn clean install` then `mvn spring-boot:run`
+  - Then `cd frontend` and `npm ci && npm run build`
+- If the office laptop has no internet access, copy the built backend JAR and the Maven cache (`%USERPROFILE%\.m2` on Windows or `~/.m2` on Linux) from a machine that already built the project, or build once while connected so Maven can download dependencies.
+
+13) Optional: Dockerization (recommended for reproducible transfers)
+- Create Dockerfile for backend (OpenJDK17 + JAR) and Dockerfile for frontend (nginx serving `dist/`), plus `docker-compose.yml` with MySQL, backend, frontend volumes for `uploads/`. If you'd like, I can scaffold `Dockerfile` + `docker-compose.yml` for this project.
+
+14) Notes specific to this codebase
+- In-app notifications are persisted to DB and are functional out-of-the-box; email delivery is a stub that logs content (see `NotificationServiceImpl`). If you need real email delivery, configure SMTP and enable `spring-boot-starter-mail` and update `NotificationServiceImpl`.
+- Attachments are stored on disk under `app.storage.attachments-dir` and referenced by `attachments.storage_path` in DB. These files are not part of the Git repo; they must be created on the target system.
+- The frontend build warnings about CSS syntax do not stop builds, but consider fixing CSS to avoid surprises.
+
+15) Need help automating this?
+- I can generate a `setup.sh` (Linux) and `setup.ps1` (Windows PowerShell) script that:
+  - Installs runtime checks (Java, Maven, Node)
+  - Creates the `uploads/` folder
+  - Prompts for DB credentials and writes a local `application-local.yml` override
+  - Builds and starts the backend and frontend
+- I can also scaffold `docker-compose.yml` to run MySQL + backend + frontend with persistent volumes so the entire stack is portable.
+
+16) Office Laptop Quick Run Checklist
+- Install Java 17, Maven, Node.js 22, npm, and MySQL 8.
+- Copy the project folder to the office laptop.
+- The `backend/uploads/` folder is already included in the project.
+- Set `DB_PASSWORD` and `JWT_SECRET` in the office environment; set `DB_URL` and `DB_USERNAME` if needed.
+- Update `frontend/src/environments/environment.ts` so `apiUrl` points to the office backend URL.
+- Start MySQL, then run the backend with `mvn -DskipTests spring-boot:run`.
+- Run the frontend with `npm ci` and `npm start` or `npm run build`.
+- Test image upload, attachment download, notifications, and export CSV on that laptop.
+
+--- End of file
